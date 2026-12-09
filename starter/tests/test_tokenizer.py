@@ -1,4 +1,4 @@
-from starter.kbqa.tokenizer import tokenize, content_tokens
+from kbqa.tokenizer import tokenize, content_tokens
 
 
 def test_chinese_query_is_split():
