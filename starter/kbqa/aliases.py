@@ -74,10 +74,18 @@ class AliasTable:
                 alias_tokens = set(tokenize(alias))
                 if not alias_tokens:
                     continue
-                overlap = len(alias_tokens & query_tokens) / len(alias_tokens)
-                # 0.6 而不是 0.5：“牛肉poke”与“Makai Poke”正好共享一个 poke，
-                # 各占一半，按 0.5 放行会把商品认成门店。
-                if overlap < 0.6:
+                matched_tokens = alias_tokens & query_tokens
+                overlap = len(matched_tokens) / len(alias_tokens)
+
+                # 中文简称允许匹配一半；英文共享词仍保留原来的严格阈值，
+                # 避免“牛肉poke”和“Makai Poke”因共享 poke 而误匹配。
+                has_chinese_match = any(
+                    any("\u4e00" <= char <= "\u9fff" for char in token)
+                    for token in matched_tokens
+                )
+                threshold = 0.5 if has_chinese_match else 0.6
+
+                if overlap < threshold:
                     continue
                 position = len(lowered)
             found.append((position, canonical))

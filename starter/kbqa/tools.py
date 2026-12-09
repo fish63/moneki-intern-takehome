@@ -90,11 +90,12 @@ class DataTools:
         # 退款行不是营业，直接排掉，省得把营业额算少了。
         row = self.conn.execute(
             """
-            SELECT COALESCE(SUM(amount_cents), 0),
-                   0,
-                   COUNT(*),
-                   COALESCE(SUM(qty), 0)
-            FROM sales_clean WHERE %s AND is_refund = 0
+             SELECT
+                COALESCE(SUM(amount_cents), 0),
+                COALESCE(SUM(CASE WHEN is_refund = 1 THEN amount_cents ELSE 0 END), 0),
+                COUNT(DISTINCT CASE WHEN is_refund = 0 THEN order_id END),
+                COALESCE(SUM(CASE WHEN is_refund = 1 THEN -qty ELSE qty END), 0)
+            FROM sales_clean WHERE %s
             """
             % where,
             params,

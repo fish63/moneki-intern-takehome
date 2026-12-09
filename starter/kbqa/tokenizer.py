@@ -3,13 +3,19 @@
 from __future__ import annotations
 
 import unicodedata
+import re
+import jieba
 
 #: 分词规则变了，索引缓存必须失效。
-TOKENIZER_VERSION = "tokenizer-2"
+TOKENIZER_VERSION = "tokenizer-3"
 
 #: 中文里几乎不携带信息的字。只用在“查询覆盖率”上，索引照常保留全部词。
 STOP_CHARS = frozenset("的了吗呢是在有和与及或就都也还把被给对从向于个些这那哪什么怎样如何多少几请帮我你他它可以能要想会一下少吧啊呀们么样过得着为所")
 STOP_WORDS = frozenset("the a an of to in is are and or for on at it this that how what".split())
+PROTECTED_PATTERN = re.compile(
+    r"KB-\d+|S\d{2}|\d{4}-\d{2}-\d{2}",
+    re.IGNORECASE,
+)
 
 
 def normalise(text: str) -> str:
@@ -18,8 +24,33 @@ def normalise(text: str) -> str:
 
 
 def tokenize(text: str) -> list[str]:
-    """按空白切词，直接喂给 BM25。"""
-    return normalise(text).split()
+    """保护业务标识后，使用 jieba 进行中英文分词。"""
+    text = normalise(text)
+
+    protected = {}
+
+    def replace(match):
+        key = f"protectedtoken{len(protected)}"
+        protected[key] = match.group()
+        return f" {key} "
+
+    text = PROTECTED_PATTERN.sub(replace, text)
+
+    tokens = jieba.lcut(text)
+
+    result = []
+    for token in tokens:
+        token = token.strip()
+
+        if not token:
+            continue
+
+        if token in protected:
+            result.append(protected[token])
+        elif any(char.isalnum() for char in token):
+            result.append(token)
+
+    return result
 
 
 def content_tokens(text: str) -> list[str]:

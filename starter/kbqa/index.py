@@ -21,9 +21,19 @@ B = 0.75
 
 
 def content_key(kb_dir: Path) -> str:
-    """缓存键：三个版本号拼起来哈希一下。改了切块或分词，键就变，缓存自动失效。"""
+    """根据索引版本和知识库文件内容生成缓存键。"""
     digest = hashlib.sha256()
-    digest.update(("%s|%s|%s\n" % (INDEX_VERSION, CHUNKER_VERSION, TOKENIZER_VERSION)).encode())
+    digest.update(
+        ("%s|%s|%s\n" % (INDEX_VERSION, CHUNKER_VERSION, TOKENIZER_VERSION)).encode()
+    )
+
+    supported_suffixes = {".md", ".markdown", ".txt", ".html"}
+
+    for path in sorted(kb_dir.rglob("*")):
+        if path.is_file() and path.suffix.lower() in supported_suffixes:
+            digest.update(path.relative_to(kb_dir).as_posix().encode())
+            digest.update(path.read_bytes())
+
     return digest.hexdigest()
 
 
@@ -158,7 +168,7 @@ class BM25Index:
 
 def build_index(kb_dir: Path) -> BM25Index:
     documents, warnings = load_knowledge_base(kb_dir)
-    chunks = list({chunk.doc_id: chunk for chunk in chunk_documents(documents)}.values())
+    chunks = list(chunk_documents(documents))
     docs_meta = {document.doc_id: document.meta() for document in documents}
     aliases = build_alias_table(documents)
     texts = {document.doc_id: document.text for document in documents}

@@ -1,0 +1,8 @@
+﻿.idea/
+.venv/
+__pycache__/
+*.py[cod]
+starter/.cache/
+starter/var/
+report.json
+report.md
