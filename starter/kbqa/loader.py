@@ -237,7 +237,7 @@ def load_document(path: Path) -> Optional[Document]:
         meta = {"title": html_title.split("-")[0].strip() or html_title}
 
     match = _DOC_ID.match(path.name)
-    doc_id = str(meta.get("doc_id") or (match.group(1) if match else "")).strip()
+    doc_id = match.group(1) if match else str(meta.get("doc_id") or "").strip()
     if not doc_id:
         return None
 
