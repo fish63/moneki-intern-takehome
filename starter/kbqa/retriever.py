@@ -120,7 +120,7 @@ class Retriever:
         if ends and as_of.isoformat() >= ends:
             return "该版本自 %s 起已被 %s 取代" % (ends, meta.get("superseded_by"))
         starts = meta.get("effective_from")
-        if starts and starts > as_of.isoformat() and doc_id in self._in_chain:
+        if starts and starts > as_of.isoformat():
             return "该版本自 %s 起才生效，晚于问题所指的 %s" % (starts, as_of.isoformat())
         return None
 
